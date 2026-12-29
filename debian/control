@@ -1,0 +1,31 @@
+Source: luarocks
+Section: interpreters
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), dh-lua, lua5.1, liblua5.1-dev, txt2man, wget, unzip
+Standards-Version: 4.6.2
+Homepage: https://luarocks.org/
+Rules-Requires-Root: no
+
+Package: luarocks
+Architecture: all
+# lua-compat53: LuaRocks is written in Teal since 3.12 and needs compat53
+# when it runs on Lua 5.1 or 5.2 (upstream installs its own copy there).
+Depends: lua-any, lua-compat53, lua5.1 | lua5.3, liblua5.1-dev | liblua5.3-dev, wget, ${misc:Depends}, zip, unzip
+Recommends: lua-sec
+Description: deployment and management system for Lua modules
+ This package contains LuaRocks, a tool for managing rocks.  A Lua rock is a
+ bundle containing a module and some metadata like compilation instructions and
+ copyright. The command line utility luarocks can download, build, install and
+ remove rocks, properly handling dependencies among them and allowing multiple
+ versions of the same rock to coexist.
+ .
+ The tool installs system-wide rocks in /usr/local when run by the superuser,
+ but a regular user can easily tune it to install rocks in his home directory.
+ .
+ This package also provides the luarocks-admin tool, needed to create a rocks
+ repository, and the documentation for luarocks, describing the command line
+ tools as well as the library to manipulate rocks.
+ .
+ The luarocks-5.1, luarocks-5.2, luarocks-5.3, luarocks-5.4 and luarocks-5.5
+ commands run LuaRocks for that Lua version, when its interpreter is installed.

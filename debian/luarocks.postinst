@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+LUA_VERSIONS="5.1 5.2 5.3 5.4 5.5"
+
+for V in ${LUA_VERSIONS}; do
+	if [ -e /usr/bin/lua-${V} -a ! -e /usr/local/lib/luarocks/rocks-${V}/manifest ]; then
+		mkdir -p /usr/local/lib/luarocks/rocks-${V}
+		luarocks-admin-${V} make_manifest --local-tree --global --tree /usr/local
+	fi
+done
+
+#DEBHELPER#

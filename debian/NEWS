@@ -1,0 +1,28 @@
+luarocks (3.11.1+dfsg-2) unstable; urgency=medium
+
+  The rocks_trees configuration variable has changed from a list
+  of strings to a list of { name, root } dictionaries.
+  Please ensure global /etc/luarocks/config-*.lua and local ~/.luarocks
+  configurations files are updated accordingly.
+
+ -- Jérémy Lal <kapouer@melix.org>  Wed, 08 Jul 2026 12:28:02 +0200
+
+luarocks (0.5-1) unstable; urgency=low
+
+  Support for multiple local repositories has been added in version 0.5: it
+  installs rocks to /usr/local/lib/luarocks if you have the permission to
+  write to that directory, and to $HOME/.luarocks if you don't.
+
+  Flags --from=<server>, --only-from=<server> and --to=<tree>, to allow
+  specifying exactly where to get rocks from and where to install them to.
+
+  The configuration file format has changed: remote servers are now listed
+  in the 'rocks_servers' array (superseding 'repositories') and the local
+  rocks trees are listed in the 'rocks_trees' array (superseding the
+  'root_dir'/ 'repo_dir' entries, which were single strings when a single
+  local tree was supported).
+
+  The manifest file format has changed. Rebuild your manifests with the
+  following command: luarocks-admin make-manifest /path/to/your/rocks
+
+ -- Enrico Tassi <gareuselesinge@debian.org>  Sat, 05 Apr 2008 14:28:39 +0200

@@ -1,0 +1,94 @@
+Description: convert strings with tonumber() before math.tointeger()
+ Since 3.12 LuaRocks is written in Teal and calls math.tointeger() on
+ strings (version numbers in lua.h checks, tar headers, patch hunks,
+ rockspec revisions, $COLUMNS). Lua 5.3 and later convert the string, but
+ under Lua 5.1 and 5.2 math.tointeger() comes from compat53, which returns
+ nil for anything that is not a number, so e.g. building any C rock with
+ luarocks-5.1 fails with "bad argument #1 to 'format' (number expected,
+ got nil)" in deps.lua. Convert with tonumber() first, which is what the
+ Lua 3.11 code did and changes nothing on Lua 5.3 and later.
+Author: Dario Griffo <dariogriffo@gmail.com>
+Bug: https://github.com/luarocks/luarocks/issues/1802
+Forwarded: no
+Last-Update: 2026-12-29
+
+--- a/src/luarocks/cmd/new_version.lua
++++ b/src/luarocks/cmd/new_version.lua
+@@ -199,14 +199,14 @@
+ 
+    if args.new_version then
+       new_ver, new_rev_str = args.new_version:match("(.*)%-(%d+)$")
+-      new_rev = math.tointeger(new_rev_str)
++      new_rev = math.tointeger(tonumber(new_rev_str))
+       if not new_rev then
+          new_ver = args.new_version
+          new_rev = 1
+       end
+    else
+       new_ver = old_ver
+-      new_rev = math.tointeger(old_rev) + 1
++      new_rev = math.tointeger(tonumber(old_rev)) + 1
+    end
+    local new_rockver = new_ver:gsub("-", "")
+ 
+--- a/src/luarocks/cmd/show.lua
++++ b/src/luarocks/cmd/show.lua
+@@ -123,7 +123,7 @@
+ end
+ 
+ local function word_wrap(line)
+-   local width = math.tointeger(os.getenv("COLUMNS")) or 80
++   local width = math.tointeger(tonumber(os.getenv("COLUMNS"))) or 80
+    if width > 80 then width = 80 end
+    if #line > width then
+       local brk = width
+--- a/src/luarocks/cmd/upload.lua
++++ b/src/luarocks/cmd/upload.lua
+@@ -132,7 +132,7 @@
+          return nil, "Invalid response from server."
+       end
+       util.printout(("Sending " .. tostring(rock_fname) .. " ..."))
+-      local id = math.tointeger(res.version.id)
++      local id = math.tointeger(tonumber(res.version.id))
+       res, err = api:method("upload_rock/" .. ("%d"):format(id), nil, {
+          rock_file = multipart.new_file(rock_fname),
+          rock_sig = rock_sigfname and multipart.new_file(rock_sigfname),
+--- a/src/luarocks/deps.lua
++++ b/src/luarocks/deps.lua
+@@ -706,7 +706,7 @@
+ 
+ local function lua_h_exists(d, luaver)
+    local major_s, minor_s = luaver:match("(%d+)%.(%d+)")
+-   local major, minor = math.tointeger(major_s), math.tointeger(minor_s)
++   local major, minor = math.tointeger(tonumber(major_s)), math.tointeger(tonumber(minor_s))
+ 
+    local lua_h = dir.path(d, "lua.h")
+    local fd = io.open(lua_h)
+--- a/src/luarocks/tools/patch.lua
++++ b/src/luarocks/tools/patch.lua
+@@ -363,10 +363,10 @@
+             end
+             state = 'header'
+          else
+-            hunkinfo.startsrc = math.tointeger(m1)
+-            hunkinfo.linessrc = math.tointeger(m2) or 1
+-            hunkinfo.starttgt = math.tointeger(m3)
+-            hunkinfo.linestgt = math.tointeger(m4) or 1
++            hunkinfo.startsrc = math.tointeger(tonumber(m1))
++            hunkinfo.linessrc = math.tointeger(tonumber(m2)) or 1
++            hunkinfo.starttgt = math.tointeger(tonumber(m3))
++            hunkinfo.linestgt = math.tointeger(tonumber(m4)) or 1
+             hunkinfo.invalid = false
+             hunkinfo.text = {}
+ 
+--- a/src/luarocks/tools/tar.lua
++++ b/src/luarocks/tools/tar.lua
+@@ -51,7 +51,7 @@
+    local number = 0
+    octal = octal:gsub("%s", "")
+    for i = #octal, 1, -1 do
+-      local digit = math.tointeger(octal:sub(i, i))
++      local digit = math.tointeger(tonumber(octal:sub(i, i)))
+       if not digit then
+          break
+       end

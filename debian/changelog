@@ -1,0 +1,5 @@
+luarocks (0.0.0-1) UNRELEASED; urgency=medium
+
+  * Placeholder changelog, overwritten by build_src.sh and the Dockerfile.
+
+ -- Dario Griffo <dariogriffo@gmail.com>  Mon, 01 Jan 2024 00:00:00 +0000

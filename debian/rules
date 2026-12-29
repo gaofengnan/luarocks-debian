@@ -1,0 +1,98 @@
+#!/usr/bin/make -f
+
+# Same recipe as Debian's own luarocks package (salsa.debian.org/lua-team/luarocks),
+# so the files, paths and conffiles match and apt upgrades it in place. The Lua
+# versions are the union of every supported suite's archive package: bookworm,
+# trixie and Ubuntu up to resolute ship luarocks-5.2, forky, sid and stonking
+# ship luarocks-5.5. Since 3.12 upstream writes LuaRocks in Teal and commits
+# the generated Lua next to it: only the .lua files are installed, as upstream's
+# own make install does.
+
+DEB_DESTDIR=debian/tmp
+LUA_VERSIONS=5.1 5.2 5.3 5.4 5.5
+
+%:
+	dh $@
+
+# Upstream's tree has a binary/ directory (Windows all-in-one build scripts,
+# which Debian strips from its orig tarball), so make would take the binary
+# target as up to date and build nothing.
+.PHONY: binary
+binary:
+	dh $@
+
+override_dh_auto_configure:
+	./configure \
+ 		--prefix=/usr \
+ 		--with-lua=/usr \
+ 		--with-lua-lib=/usr/local/lib \
+		--rocks-tree=/usr/local/
+
+override_dh_auto_build:
+	make build
+	txt2man -t "luarocks 1" -r "LuaRocks" -v "" debian/luarocks.1.txt \
+		> luarocks.1
+	txt2man -t "luarocks-admin 1" -r "LuaRocks repository administration"\
+	       	-v "" debian/luarocks-admin.1.txt > luarocks-admin.1
+
+override_dh_auto_test:
+
+define LUAROCKS_BIN
+#!/bin/sh
+v=$${0#*-}
+exec /usr/bin/lua$${v} /usr/bin/luarocks --lua-version=$${v} $$@
+endef
+export LUAROCKS_BIN
+
+define LUAROCKS_ADMIN_BIN
+#!/bin/sh
+v=$${0#*-*-}
+exec /usr/bin/lua$${v} /usr/bin/luarocks-admin --lua-version=$${v} $$@
+endef
+export LUAROCKS_ADMIN_BIN
+
+define LUAROCKS_CONF
+rocks_trees = {
+   {
+      name = "user",
+      root = home .. "/.luarocks",
+   },
+   {
+      name = "system",
+      root = "/usr/local",
+   },
+}
+endef
+export LUAROCKS_CONF
+
+override_dh_auto_install:
+	mkdir -p $(DEB_DESTDIR)/etc/luarocks/
+	mkdir -p $(DEB_DESTDIR)/usr/share/man/man1
+	echo "$$LUAROCKS_CONF" > $(DEB_DESTDIR)/etc/luarocks/config.lua
+	mkdir -p $(DEB_DESTDIR)/usr/bin/
+	cp src/bin/luarocks $(DEB_DESTDIR)/usr/bin/
+	cp src/bin/luarocks-admin $(DEB_DESTDIR)/usr/bin/
+	sed -i -e '1c\#!/usr/bin/env lua-any\n-- Lua-Versions: $(LUA_VERSIONS)' $(DEB_DESTDIR)/usr/bin/*
+	sed -i -e '3d' $(DEB_DESTDIR)/usr/bin/*
+	for V in $(LUA_VERSIONS); do\
+	  mkdir -p $(DEB_DESTDIR)/usr/share/lua/$$V/;\
+	  cp -r src/luarocks $(DEB_DESTDIR)/usr/share/lua/$$V/;\
+	  find $(DEB_DESTDIR)/usr/share/lua/$$V/luarocks -name '*.tl' -delete;\
+		cp $(DEB_DESTDIR)/etc/luarocks/config.lua $(DEB_DESTDIR)/etc/luarocks/config-$$V.lua;\
+		echo "$$LUAROCKS_BIN" > $(DEB_DESTDIR)/usr/bin/luarocks-$$V;\
+		echo "$$LUAROCKS_ADMIN_BIN" > $(DEB_DESTDIR)/usr/bin/luarocks-admin-$$V;\
+		ln -sf luarocks.1 $(DEB_DESTDIR)/usr/share/man/man1/luarocks-$${V}.1;\
+		ln -sf luarocks-admin.1 $(DEB_DESTDIR)/usr/share/man/man1/luarocks-admin-$${V}.1;\
+	done
+	dh_lua -pluarocks -P$(DEB_DESTDIR)
+
+override_dh_auto_clean:
+	rm -f luarocks.1 luarocks-admin.1 lua config.unix luarocks luarocks-admin
+	rm -rf build .luarocks
+
+# The changelog here holds only the current release, so debhelper's trimming
+# would drop every NEWS entry (it keeps the ones newer than the oldest
+# changelog entry). Keep Debian's note about the rocks_trees format change for
+# anyone upgrading from the 3.8.0 package.
+override_dh_installchangelogs:
+	dh_installchangelogs --no-trim
