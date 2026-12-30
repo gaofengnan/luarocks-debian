@@ -1,7 +1,7 @@
 Source: luarocks
 Section: interpreters
 Priority: optional
-Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Maintainer: Fengnan Gao <gao.fengnan@gmail.com>
 Build-Depends: debhelper-compat (= 13), dh-lua, lua5.1, liblua5.1-dev, txt2man, wget, unzip
 Standards-Version: 4.6.2
 Homepage: https://luarocks.org/

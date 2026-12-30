@@ -17,9 +17,9 @@ if [ "$ARCH" != "all" ]; then
     exit 1
 fi
 
-# One package for every suite and architecture. The fixed ~griffo keeps it
+# One package for every suite and architecture. The fixed ~gaofn keeps it
 # below the distro's own build of the same version.
-FULL_VERSION="${luarocks_VERSION}-${BUILD_VERSION}~griffo"
+FULL_VERSION="${luarocks_VERSION}-${BUILD_VERSION}~gaofn"
 UPSTREAM_TARBALL="luarocks-${luarocks_VERSION}.upstream.tar.gz"
 
 echo "🚀 Building luarocks ${FULL_VERSION} (all)"
